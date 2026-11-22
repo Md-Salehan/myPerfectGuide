@@ -22,8 +22,10 @@ export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseC
 
 let _auth: Auth | null = null;
 export function getFirebaseAuthClient(): Auth {
-  if (!_auth) _auth = getAuth(firebaseApp);
-  _auth.useDeviceLanguage();
+  if (!_auth) {
+    _auth = getAuth(firebaseApp);
+    _auth.useDeviceLanguage();
+  }
   return _auth;
 }
 

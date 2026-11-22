@@ -3,6 +3,8 @@
 // Central route path constants.
 // ============================================================
 
+
+
 export const ROUTES = {
   /** About Us page — migrated from about_us.html. */
   HOME: "/",
@@ -17,7 +19,11 @@ export const ROUTES = {
   COURSE_5: "courses/tax-planning/",
   AUTH_EMAIL_LINK: "auth/email-link/",
   CHECKOUT_SUCCESS: "order/success/",
-  DASHBOARD: "dashboard/"
+  DASHBOARD: "dashboard/",
+  PROFILE: "profile/",
+  PURCHASES: "purchases/",
+  LOGIN: "login/",
+  REGISTER: "register/",
 } as const;
 
 /**

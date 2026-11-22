@@ -11,16 +11,16 @@ import { Button } from "../common/Button";
 import { useAppDispatch } from "../../app/hooks";
 import { openCallback } from "../../features/callback/callbackSlice";
 import { ROUTES } from "../../routes/paths";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CircleUserRound } from "lucide-react";
 import { useAuth } from "../../features/auth/useAuth";
 
-
-interface DropdownItem {
+type DropdownItem = {
   label: string;
   href?: string;
   onClick?: () => void;
-}
+} | null;
+
 interface NavLink {
   /** Visible label of the link. */
   label: string | React.ReactNode;
@@ -28,57 +28,71 @@ interface NavLink {
   href?: string;
   onClick?: () => void;
   /** Optional variant controlling the visual style. */
-  variant?: "primary" | "highlight" | "plain";
+  variant?: "primary" | "highlight" | "plain" 
+  | "secondary"
+  | "success"
+  | "warning"
+  | "danger"
+  | "info"
+  | "dark"
+  | "light"
+  | "outline"
+  | "outline-primary"
+  | "outline-secondary"
+  | "outline-success"
+  | "outline-warning"
+  | "outline-danger"
+  | "outline-info"
+  | "dark-outline"
+  | "outline-light";
   /** Whether to render a chevron-down indicator after the label. */
   hasDropdown?: boolean;
   /** Optional short badge text, e.g. "NEW". */
   badge?: string;
   /** Optional dropdown items, used when hasDropdown is true. */
   dropdownItems?: DropdownItem[];
+  /** Shows a spinner and disables the trigger (button path only). */
+  loading?: boolean;
 }
-
-/**
- * Nav entries with this exact label open the callback modal
- * instead of navigating. Kept as a single string constant so
- * the desktop and mobile paths stay in sync.
- */
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dispatch = useAppDispatch();
 
   const authState = useAuth();
-
+  const isAuthed = authState.status === "authenticated";
+  const isPending = !authState.isAuthReady || authState.status === "loading";
 
   const NAV_LINKS: readonly NavLink[] = [
     {
       label: "All Courses",
-      // href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES,
-      variant: "primary",
-      hasDropdown: true,
-      dropdownItems: [
-        {
-          label: "Banking & SSC",
-          href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES + "/banking-ssc",
-        },
-        {
-          label: "UPSC / State PSC",
-          href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES + "/upsc",
-        },
-        {
-          label: "Teaching Exams",
-          href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES + "/teaching",
-        },
-        {
-          label: "Defence Exams",
-          href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES + "/defence",
-        },
-        {
-          label: "Engineering & Medical",
-          href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES + "/engineering-medical",
-        },
-      ],
+      variant: "plain",
+      href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES,
+      // hasDropdown: true,
+      // dropdownItems: [
+      //   {
+      //     label: "Banking & SSC",
+      //     href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES + "/banking-ssc",
+      //   },
+      //   {
+      //     label: "UPSC / State PSC",
+      //     href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES + "/upsc",
+      //   },
+      //   {
+      //     label: "Teaching Exams",
+      //     href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES + "/teaching",
+      //   },
+      //   {
+      //     label: "Defence Exams",
+      //     href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES + "/defence",
+      //   },
+      //   {
+      //     label: "Engineering & Medical",
+      //     href: import.meta.env.BASE_URL + ROUTES.ALL_COURSES + "/engineering-medical",
+      //   },
+      // ],
     },
+
     {
       label: "About Us",
       href: import.meta.env.BASE_URL + ROUTES.ABOUT,
@@ -89,27 +103,9 @@ export function Header() {
       onClick: () => {
         dispatch(openCallback());
       },
-      variant: "plain",
+      variant: "warning",
     },
-    // {
-    //   label: <CircleUserRound />,
-    //   variant: "primary",
-    //   hasDropdown: true,
-    //   dropdownItems: [
-    //     {
-    //       label: "Dashboard",
-    //       href: import.meta.env.BASE_URL + ROUTES.DASHBOARD,
-    //     },
-    //     {
-    //       label: "Log Out",
-    //       onClick: () => {
-    //         // Handle log out logic
-    //       }
-    //     }
-    //   ]
-    // }
   ] as const;
-
 
   // Ref to the <header> element — used by the click-outside
   // handler to check whether a pointer event landed inside the
@@ -132,8 +128,6 @@ export function Header() {
   };
 
   // Attach global listeners only while the menu is open.
-  // Cleanup restores the previous DOM state on every close and
-  // on unmount.
   useEffect(() => {
     if (!mobileMenuOpen) return;
 
@@ -146,9 +140,6 @@ export function Header() {
 
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
-      // If the pointer landed inside the header (which contains
-      // both the toggle and the panel), leave it alone — the
-      // toggle's own onClick will handle toggling.
       if (headerRef.current && target && headerRef.current.contains(target)) {
         return;
       }
@@ -171,16 +162,13 @@ export function Header() {
     >
       <div className="shell flex items-center justify-between h-[76px]">
         {/* ---------- Logo ---------- */}
-        <a href={import.meta.env.BASE_URL} className="flex items-center gap-2 shrink-0">
+        <Link to={import.meta.env.BASE_URL} className="flex items-center gap-2 shrink-0" onClick={() => closeMobileMenu(false)}>
           <img
             src={import.meta.env.BASE_URL + "images/brand-logo-light.png"}
             alt="My Perfect Guide"
             className="h-8 w-auto"
           />
-        </a>
-
-
-
+        </Link>
 
         <div className="flex items-center gap-2">
           {/* ---------- Desktop nav ---------- */}
@@ -188,36 +176,50 @@ export function Header() {
             {NAV_LINKS.map((link) => (
               <DesktopNavItem key={link.label + ""} link={link} />
             ))}
-
-
-
           </nav>
 
-          <DesktopNavItem link={{
-            label: <CircleUserRound />,
-            variant: "primary",
-            hasDropdown: true,
-            dropdownItems: [
-              {
-                label: "Dashboard",
-                href: import.meta.env.BASE_URL + ROUTES.DASHBOARD,
-              },
-              {
-                label: "Log Out",
-                onClick: () => {
-                  // Handle log out logic
-                }
-              }
-            ]
-          }} />
-
-
-
-
-
-
-
-
+          {/* ---------- Auth dropdown ---------- */}
+          <DesktopNavItem
+            link={{
+              label: <CircleUserRound />,
+              variant: "dark",
+              hasDropdown: true,
+              loading: isPending,
+              dropdownItems: [
+                isAuthed
+                  ? {
+                    label: "Profile",
+                    href: import.meta.env.BASE_URL + ROUTES.PROFILE,
+                  }
+                  : null,
+                isAuthed
+                  ? {
+                    label: "Purchases",
+                    href: import.meta.env.BASE_URL + ROUTES.PURCHASES,
+                  }
+                  : null,
+                isAuthed
+                  ? {
+                    label: "Dashboard",
+                    href: import.meta.env.BASE_URL + ROUTES.DASHBOARD,
+                  }
+                  : null,
+                isAuthed
+                  ? {
+                    label: "Log Out",
+                    onClick: () => {
+                      authState.logout();
+                    },
+                  }
+                  : isPending
+                    ? null
+                    : {
+                      label: "Log In",
+                      href: import.meta.env.BASE_URL + ROUTES.LOGIN,
+                    },
+              ],
+            }}
+          />
 
           {/* ---------- Mobile hamburger / close toggle ---------- */}
           <button
@@ -230,7 +232,6 @@ export function Header() {
             aria-controls="mobileMenu"
           >
             {mobileMenuOpen ? (
-              /* X icon while open */
               <svg
                 className="w-7 h-7"
                 fill="none"
@@ -245,7 +246,6 @@ export function Header() {
                 />
               </svg>
             ) : (
-              /* Hamburger icon while closed */
               <svg
                 className="w-7 h-7"
                 fill="none"
@@ -279,13 +279,9 @@ export function Header() {
             />
           ))}
 
-          <Button
-            href={import.meta.env.BASE_URL + ROUTES.DASHBOARD}
-            variant="primary"
-            className="text-sm px-5 py-3 mt-2 justify-center"
-          >
-            Dashboard
-          </Button>
+
+
+
         </div>
       </div>
     </header>
@@ -294,18 +290,24 @@ export function Header() {
 
 /* ------------------------------------------------------------
    Internal: desktop nav item
-   Renders a <button> for the "Request Callback" entry (opens
-   the callback modal) and an <a> for everything else.
-   When `hasDropdown` is set, renders a hover/click dropdown
-   panel anchored below the trigger.
+   - onClick only → renders a <Button> (disabled while loading)
+   - hasDropdown → renders a split control: a nav trigger on
+     the left (navigates if href, otherwise toggles the menu)
+     and a chevron button on the right that always toggles.
+   - otherwise → renders a router <Link>.
    ------------------------------------------------------------ */
 
-function DesktopNavItem({
-  link,
-}: {
-  link: NavLink;
-}) {
-  const { label, href = "", variant = "plain", hasDropdown, badge, dropdownItems } = link;
+function DesktopNavItem({ link }: { link: NavLink }) {
+  const {
+    label,
+    href = "",
+    variant = "plain",
+    hasDropdown,
+    badge,
+    dropdownItems,
+    loading,
+    onClick=() => {},
+  } = link;
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -334,14 +336,7 @@ function DesktopNavItem({
     };
   }, [dropdownOpen]);
 
-  const baseClass = "flex items-center gap-1.5 transition";
 
-  const variantClass =
-    variant === "primary"
-      ? "bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-lg hover:bg-slate-800"
-      : variant === "highlight"
-        ? "relative nav-link px-3 py-2 bg-slate-100 rounded-lg"
-        : "nav-link px-3 py-2";
 
   // Inner content is the same for both element types.
   const content = (
@@ -363,9 +358,7 @@ function DesktopNavItem({
       {badge && (
         <Badge
           variant="new"
-          className={
-            variant === "highlight" ? "absolute -top-2 -right-2" : ""
-          }
+          className={variant === "highlight" ? "absolute -top-2 -right-2" : ""}
         >
           {badge}
         </Badge>
@@ -373,43 +366,51 @@ function DesktopNavItem({
     </>
   );
 
-
-  if (link?.onClick) {
-    return (<Button
-      onClick={link.onClick}
-      variant="warning"
-      className="text-sm px-5 py-2.5 ml-1"
-    >
-      {content}
-    </Button>)
+  // ---- Plain action entry (e.g. "Request Callback") ----
+  // Uses <Button> so the `loading` prop is respected.
+  if (onClick && !hasDropdown && !href) {
+    return (
+      <Button
+        onClick={onClick}
+        variant={variant}
+        loading={loading}
+      >
+        {content}
+      </Button>
+    );
   }
 
-  // Dropdown trigger: hover opens on pointer devices, click toggles
-  // (needed for touch/keyboard). The outer Link still navigates.
+  // ---- Dropdown trigger ----
+  // Left side is the primary action (navigate if href, else toggle).
+  // Right side is a chevron-only toggle for keyboard/touch users,
+  // so the split doesn't nest one button inside another.
   if (hasDropdown && dropdownItems && dropdownItems.length > 0) {
+
     return (
       <div
         ref={wrapperRef}
         className="relative"
         onMouseEnter={() => setDropdownOpen(true)}
         onMouseLeave={() => setDropdownOpen(false)}
-
       >
         <div className="flex items-center"
         >
-          <Link to={href} className={`${baseClass} ${variantClass}`}>
+          <Button
+            variant={variant}
+            className="text-sm px-5 py-2.5 ml-1"
+            loading={loading}
+            onClick={onClick}
+          >
             {content}
-          </Link>
+          </Button>
           <button
             type="button"
             className="p-1 ml-0.5 text-current"
-            aria-label={`Toggle ${label} submenu`}
+            aria-label={`Toggle ${typeof label === "string" ? label : "account"} submenu`}
             aria-haspopup="true"
             aria-expanded={dropdownOpen}
             onClick={() => setDropdownOpen((open) => !open)}
           >
-            {/* Chevron already rendered inside `content`; this button
-                exists purely for keyboard/touch accessibility. */}
             <span className="sr-only">Toggle submenu</span>
           </button>
         </div>
@@ -420,24 +421,27 @@ function DesktopNavItem({
             className="absolute left-0 top-full pt-2 min-w-[240px] z-50"
           >
             <div className="rounded-xl border border-slate-200 bg-white shadow-lg py-2">
-            {dropdownItems.map((item) => (
-              <button
-                key={item.label}
-                role="menuitem"
-                type="button"
-                onClick={() => {
-                  setDropdownOpen(false);
-                  if (item.onClick) {
-                    item.onClick();
-                  } else if (item.href) {
-                    navigate(item.href);
-                  }
-                }}
-                className="block w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
-              >
-                {item.label}
-              </button>
-            ))} 
+              {dropdownItems.map((item) => {
+                if (!item) return null;
+                return (
+                  <button
+                    key={item.label}
+                    role="menuitem"
+                    type="button"
+                    onClick={() => {
+                      setDropdownOpen(false);
+                      if (item.onClick) {
+                        item.onClick();
+                      } else if (item.href) {
+                        navigate(item.href);
+                      }
+                    }}
+                    className="block w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -445,18 +449,20 @@ function DesktopNavItem({
     );
   }
 
+  // ---- Plain link ----
   return (
-    <Link to={href} className={`${baseClass} ${variantClass}`}>
+    <Button href={href} variant="plain" >
       {content}
-    </Link>
+    </Button>
   );
 }
 
 /* ------------------------------------------------------------
    Internal: mobile nav item
-   Also handles the "Request Callback" entry: closes the mobile
-   panel first, then opens the callback modal. When `hasDropdown`
-   is set, renders an expandable submenu.
+   - onClick only → <Button> (honors `loading`)
+   - hasDropdown → expandable submenu; navigates via window.location
+     so the panel closes cleanly on route change.
+   - otherwise → plain anchor.
    ------------------------------------------------------------ */
 
 function MobileNavItem({
@@ -466,26 +472,30 @@ function MobileNavItem({
   link: NavLink;
   onActionDone: () => void;
 }) {
-  const { label, href, variant = "plain", badge, hasDropdown, dropdownItems } = link;
+  const {
+    label,
+    href,
+    variant = "plain",
+    badge,
+    hasDropdown,
+    dropdownItems,
+    loading,
+    onClick = () => {},
+  } = link;
 
   const [submenuOpen, setSubmenuOpen] = useState(false);
+  const navigate = useNavigate();
 
-  const variantClass =
-    variant === "highlight"
-      ? "px-3 py-2.5 rounded-lg font-semibold text-slate-900 bg-slate-100"
-      : "px-3 py-2.5 rounded-lg font-medium text-slate-700 flex items-center gap-2";
+
 
   const content = (
     <>
       {label}
 
-
       {badge && (
         <Badge
           variant="new"
-          className={
-            variant === "highlight" ? "absolute -top-2 -right-2" : ""
-          }
+          className={variant === "highlight" ? "absolute -top-2 -right-2" : ""}
         >
           {badge}
         </Badge>
@@ -493,32 +503,34 @@ function MobileNavItem({
     </>
   );
 
-  // Request Callback: close the mobile panel, then open the modal.
-  if (link?.onClick) {
-    return (<Button
-      onClick={link.onClick}
-      variant="warning"
-      className="text-sm px-5 py-2.5 ml-1"
-    >
-      {content}
-    </Button>)
+  // Plain action entry (e.g. "Request Callback")
+  if (onClick && !hasDropdown && !href) {
+    return (
+      <Button
+        onClick={onClick}
+        variant={variant}
+        loading={loading}
+      >
+        {content}
+      </Button>
+    );
   }
 
+  // Expandable submenu
   if (hasDropdown && dropdownItems && dropdownItems.length > 0) {
     return (
       <div>
         <div className="flex items-stretch">
-          <a
+          <Button
             href={href}
-            className={`${variantClass} flex-1`}
-            onClick={onActionDone}
+            variant={"plain"}
           >
             {content}
-          </a>
+          </Button>
           <button
             type="button"
             className="px-3 text-slate-700"
-            aria-label={`Toggle ${label} submenu`}
+            aria-label={`Toggle ${typeof label === "string" ? label : "account"} submenu`}
             aria-haspopup="true"
             aria-expanded={submenuOpen}
             onClick={() => setSubmenuOpen((open) => !open)}
@@ -537,38 +549,41 @@ function MobileNavItem({
 
         {submenuOpen && (
           <div className="mt-1 ml-3 pl-3 border-l border-slate-200 flex flex-col">
-            {dropdownItems.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => {
-                  setSubmenuOpen(false);
-                  if (item.onClick) {
-                    item.onClick();
-                    onActionDone();
-                  } else if (item.href) {
-                    // Use anchor navigation so the mobile panel closes
-                    // after the route change (full reload avoids
-                    // stale menu state on some embedded browsers).
-                    window.location.href = item.href;
-                  }
-                }}
-                className="text-left px-3 py-2 text-sm text-slate-600 hover:text-slate-900"
-              >
-                {item.label}
-              </button>
-            ))}
+            {dropdownItems.map((item) => {
+              if (!item) return null;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    setSubmenuOpen(false);
+                    if (item.onClick) {
+                      item.onClick();
+                      onActionDone();
+                    } else if (item.href) {
+                      navigate(item.href);
+                    }
+                  }}
+                  className="text-left px-3 py-2 text-sm text-slate-600 hover:text-slate-900"
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
     );
   }
 
+  // Plain link
   return (
-    <a href={href} className={variantClass} onClick={onActionDone}>
+    <Button
+      href={href}
+      variant={variant}
+      onClick={onActionDone}
+    >
       {content}
-    </a>
+    </Button>
   );
 }
-
-

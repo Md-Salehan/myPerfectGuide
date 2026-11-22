@@ -118,7 +118,10 @@ body {
   border-radius: 0.75rem;
   transition: all 0.15s ease;
   white-space: nowrap;
-  /* border-width: 1px; */
+  border-width: 1px;
+  cursor: pointer;
+  padding: 0.75rem 1.25rem;
+  font-size: 0.875rem;
 }
 
 
@@ -215,6 +218,16 @@ body {
 .btn-dark:hover {
   background-color: #1e293b;
   transform: translateY(-1px);
+}
+
+/* =========================
+   Plain
+========================= */
+.btn-plain {
+  background-color: #ffffff;
+  color: #0a0f1e;
+  border: none !important
+  /* border-color: #e2e8f0; */
 }
 
 /* =========================

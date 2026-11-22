@@ -17,7 +17,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-// import { CheckoutHeader } from "./sections/CheckoutHeader";
 import { OrderDetailsSection } from "./sections/OrderDetailsSection";
 import { PayBar } from "./sections/PayBar";
 import { ReceiptSection } from "./sections/ReceiptSection";
