@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { getFirebaseAuthClient } from "../../config/firebase";
-import { useMeQuery, useLogoutMutation } from "../../services/authApi";
+import { useMeQuery, useLogoutMutation, useLoginRegStudentMutation, type StudentProfileInput } from "../../services/authApi";
 import {
   setLoading,
   setPrincipal,
@@ -17,6 +17,8 @@ export function useAuth() {
   // null = not yet known, false = signed out, User = signed in
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+
+  const [loginRegStudentMutation] = useLoginRegStudentMutation();
 
   // 1. Subscribe to Firebase FIRST — this is the source of truth.
   useEffect(() => {
@@ -52,7 +54,26 @@ export function useAuth() {
     }
   }, [isError, error, dispatch]);
 
+  const triggerLoginReg = useCallback(
+      async (input?: StudentProfileInput) => {
+        dispatch(setLoading());
+        try {
+          const result = await loginRegStudentMutation(input ?? {}).unwrap();
+          dispatch(setPrincipal(result?.data?.user));
+          return result?.data?.user;
+        } catch (e) {
+          const msg =
+            (e as { data?: { error?: { message?: string } } })?.data?.error
+              ?.message ?? "Login failed";
+          dispatch(setAuthError(msg));
+          throw e;
+        }
+      },
+      [loginRegStudentMutation, dispatch],
+    );
+
   const logout = useCallback(async () => {
+    dispatch(setLoading());
     try {
       await logoutMutation().unwrap();
     } catch {
@@ -68,5 +89,6 @@ export function useAuth() {
     // expose readiness so callers can show a spinner instead of "Log In"
     isAuthReady: authReady,
     logout,
+    triggerLoginReg,
   };
 }

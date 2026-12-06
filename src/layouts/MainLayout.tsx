@@ -18,12 +18,14 @@ import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
 import { WhatsAppButton } from "../components/layout/WhatsAppButton";
 import { RequestCallbackModal } from "../components/callback/RequestCallbackModal";
+import { AuthModal } from "../components/modals/AuthModal";
+import ScrollToTop from "../components/ScrollToTop";
 
 export function MainLayout() {
   return (
     <div className="relative flex min-h-screen flex-col">
       <Header />
-
+      <ScrollToTop />
       <main>
         <Outlet />
       </main>
@@ -32,6 +34,7 @@ export function MainLayout() {
 
       <WhatsAppButton />
       <RequestCallbackModal />
+      <AuthModal /> 
     </div>
   );
 }

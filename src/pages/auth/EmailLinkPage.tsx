@@ -5,7 +5,7 @@ import { getFirebaseAuthClient } from "../../config/firebase";
 import { useEmailLink } from "../../features/auth/useEmailLink";
 import { useAppDispatch } from "../../app/hooks";
 import {  setAuthError } from "../../features/auth/authSlice";
-import { useStudentAuth } from "../../features/auth/useStudentAuth";
+import { useAuth } from "../../features/auth/useAuth";
 
 
 export function EmailLinkPage() {
@@ -16,7 +16,7 @@ export function EmailLinkPage() {
     const [error, setError] = useState<string | null>(null);
     const ranRef = useRef(false);
 
-    const { login } = useStudentAuth();
+    const { triggerLoginReg } = useAuth();
 
     useEffect(() => {
         if (ranRef.current) return; // guard against StrictMode double-invoke
@@ -28,8 +28,14 @@ export function EmailLinkPage() {
                 const user = getFirebaseAuthClient().currentUser;
                 if (!user) throw new Error("No Firebase user after email-link sign-in");
                 await user.getIdToken(true);
-                await login();   // register-on-first-email-login, login on return
-                navigate(`/order?${searchParams.toString()}`, { replace: true });
+                await triggerLoginReg({
+                    firstName: searchParams.get("firstName") ?? undefined,
+                    lastName: searchParams.get("lastName") ?? undefined,
+                });
+                // navigate(
+                //     `/order/${searchParams.get("courseKey") || ""}?courseId=${searchParams.get("courseId") || ""}?plan=${searchParams.get("plan") || ""}`, { replace: true });
+
+                navigate(searchParams.get("navLink")||"", { replace: true });
 
             } catch (e) {
                 const msg = e instanceof Error ? e.message : "Email verification failed.";

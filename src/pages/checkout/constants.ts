@@ -78,18 +78,7 @@ export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export const GSTIN_REGEX = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
-/* ------------------------------------------------------------
-   OTP configuration
-   ------------------------------------------------------------ */
 
-/** Digits in a verification code. Locked at 6. */
-export const OTP_LENGTH = 6;
-
-/**
- * Seconds the "Resend code" link stays disabled after a send.
- * Matches the pattern real OTP flows use.
- */
-export const RESEND_COOLDOWN_SECONDS = 6;
 
 /* ------------------------------------------------------------
    Coupon input

@@ -14,6 +14,7 @@ import { ROUTES } from "../../routes/paths";
 import { Link, useNavigate } from "react-router-dom";
 import { CircleUserRound } from "lucide-react";
 import { useAuth } from "../../features/auth/useAuth";
+import { openAuthModal } from "../../features/ui/uiSlice";
 
 type DropdownItem = {
   label: string;
@@ -215,7 +216,9 @@ export function Header() {
                     ? null
                     : {
                       label: "Log In",
-                      href: import.meta.env.BASE_URL + ROUTES.LOGIN,
+                      onClick: ()=>{
+                        dispatch(openAuthModal("login"))
+                      }
                     },
               ],
             }}

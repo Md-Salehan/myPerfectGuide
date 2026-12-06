@@ -7,7 +7,7 @@
 // user closes this and retries from the pay button.
 // ============================================================
 
-import { Modal } from "../../../components/common/Modal";
+import { Modal } from "../common/Modal";
 
 interface PayErrorModalProps {
   /** Whether the modal is visible. */

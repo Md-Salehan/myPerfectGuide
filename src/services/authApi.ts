@@ -1,10 +1,8 @@
+import type { AuthPrincipal } from "../types/Auth";
 import { baseApi } from "./baseApi";
-import type { AuthPrincipal } from "../features/auth/authSlice";
 
-/**
- * Optional enrichment. Identity fields (email/phone/verification) are
- * read by the backend from the Firebase token — never from this body.
- */
+
+
 export interface StudentProfileInput {
   firstName?: string;
   lastName?: string;

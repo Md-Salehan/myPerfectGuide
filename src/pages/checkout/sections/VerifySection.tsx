@@ -19,21 +19,21 @@
 // and keeps every mutation call in one place (CheckoutPage).
 // ============================================================
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import type { OTPChannel, VerifyChannel, VerifiedBy } from "../types";
+import type { VerifyChannel, VerifiedBy } from "../types";
 
 // Re-export so CheckoutPage can import { type VerifyChannel }
 // from this module without reaching into types.ts.
-export type { VerifyChannel };
 
 interface VerifySectionProps {
   /** Current phone number (10 digits, no prefix). */
   phone: string;
   /** Current email address. */
   email: string;
-  /** Current SMS/WhatsApp channel. */
-  channel: OTPChannel;
+
+  firstName: string;
+  lastName: string;
   /** How the user proved ownership, or null. */
   verifiedBy: VerifiedBy;
   /** Inline error message for the active input, or "" for none. */
@@ -45,8 +45,8 @@ interface VerifySectionProps {
   onPhoneChange: (value: string) => void;
   /** Called when the user edits the email field. */
   onEmailChange: (value: string) => void;
-  /** Called when the user picks an SMS/WhatsApp channel. */
-  onChannelChange: (channel: OTPChannel) => void;
+  onFirstNameChange: (value: string) => void;
+  onLastNameChange: (value: string) => void;
   /** Called when the user clears an inline error. */
   onClearError: () => void;
 
@@ -63,13 +63,15 @@ interface VerifySectionProps {
 export function VerifySection({
   phone,
   email,
-  channel,
+  firstName,
+  lastName,
   verifiedBy,
   error,
   sending,
   onPhoneChange,
   onEmailChange,
-  onChannelChange,
+  onFirstNameChange,
+  onLastNameChange,
   onClearError,
   onSendOtp,
   emailLinkSent
@@ -78,14 +80,24 @@ export function VerifySection({
   // `verifiedBy` — the user can switch inputs after verifying.
   const [activeChannel, setActiveChannel] = useState<VerifyChannel>("phone");
 
+  useEffect(() => {
+    if (verifiedBy && activeChannel !== verifiedBy) {
+      (() => { setActiveChannel(verifiedBy) })()
+    }
+  }, [verifiedBy])
+
+
+
   const hasError = error.length > 0;
 
   const switchTo = useCallback(
     (next: VerifyChannel) => {
-      setActiveChannel(next);
-      onClearError();
+      if (!verifiedBy) { // if verify does not exist
+        setActiveChannel(next);
+        onClearError();
+      }
     },
-    [onClearError],
+    [onClearError, verifiedBy],
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -93,6 +105,21 @@ export function VerifySection({
     if (sending || verifiedBy !== null) return;
     onSendOtp(activeChannel);
   };
+
+  const getButtonLable = () => {
+    if (verifiedBy) return "Verified"
+    if (activeChannel === "phone") {
+      if (sending) return "Sending…"
+      // if (verifiedBy === "phone") return "Verified"
+      return "Continue With Phone"
+    }
+    else {
+      if (emailLinkSent) return "Link Sent — Check Your Inbox"
+      if (sending) return "Sending…"
+      // if (verifiedBy === "email") return "Verified"
+      return "Send Verification Link"
+    }
+  }
 
   return (
     <div className="order-2 mt-[39px] lg:mt-0 px-[15px] lg:px-0 w-full lg:max-w-[400px] lg:ml-[57px]">
@@ -152,7 +179,7 @@ export function VerifySection({
                 const value = e.target.value.replace(/\D/g, "").slice(0, 10);
                 onPhoneChange(value);
               }}
-              disabled={sending}
+              disabled={sending || verifiedBy !== null}
               placeholder="Enter your phone number"
               aria-invalid={hasError || undefined}
               aria-describedby={hasError ? "checkout-verify-error" : undefined}
@@ -170,7 +197,7 @@ export function VerifySection({
               autoComplete="email"
               value={email}
               onChange={(e) => onEmailChange(e.target.value)}
-              disabled={sending}
+              disabled={sending || verifiedBy !== null}
               placeholder="you@example.com"
               aria-invalid={hasError || undefined}
               aria-describedby={hasError ? "checkout-verify-error" : undefined}
@@ -185,6 +212,30 @@ export function VerifySection({
           </div>
         )}
 
+        {/* ---------- Name input ---------- */}
+        <div className="mt-[8px] flex gap-2">
+          <input
+            type="text"
+            value={firstName}
+            onChange={(e) => onFirstNameChange(e.target.value)}
+            placeholder="First Name"
+            disabled={sending || verifiedBy !== null}
+            aria-invalid={hasError || undefined}
+            aria-describedby={hasError ? "checkout-verify-error" : undefined}
+            className="w-1/3 h-[45px] lg:h-[40px] px-[11px] rounded-md border border-slate-200 text-[14px] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:opacity-60"
+          />
+          <input
+            type="text"
+            value={lastName}
+            onChange={(e) => onLastNameChange(e.target.value)}
+            placeholder="Last Name"
+            disabled={sending || verifiedBy !== null}
+            aria-invalid={hasError || undefined}
+            aria-describedby={hasError ? "checkout-verify-error" : undefined}
+            className="flex-1 h-[45px] lg:h-[40px] px-[11px] rounded-md border border-slate-200 text-[14px] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:opacity-60"
+          />
+        </div>
+
         {/* ---------- Inline error ---------- */}
         {hasError && (
           <p
@@ -196,52 +247,7 @@ export function VerifySection({
           </p>
         )}
 
-        {/* ---------- SMS / WhatsApp chips (phone only) ---------- */}
-        {activeChannel === "phone" && (
-          <div className="mt-[14px] lg:mt-[12px] flex gap-3">
-            <ChannelChip
-              active={channel === "sms"}
-              onClick={() => onChannelChange("sms")}
-              icon={
-                <svg
-                  className="w-3.5 h-3.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="6" y="2" width="12" height="20" rx="2" />
-                </svg>
-              }
-            >
-              SMS
-            </ChannelChip>
 
-            <ChannelChip
-              active={channel === "wa"}
-              onClick={() => onChannelChange("wa")}
-              icon={
-                <svg
-                  className="w-3.5 h-3.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M3 21l1.7-5A9 9 0 1 1 8 19.3L3 21Z" />
-                  <path d="M9 9.5c0 3 2.500 5.500 5.500 5.500l1-1.500-2-1-.8.8c-.8-.4-1.600-1.200-2-2l.8-.8-1-2L9 9.500Z" />
-                </svg>
-              }
-            >
-              Whatsapp
-            </ChannelChip>
-          </div>
-        )}
 
         {/* ---------- Send OTP button ---------- */}
         <button
@@ -265,13 +271,7 @@ export function VerifySection({
           >
             <rect x="6" y="2" width="12" height="20" rx="2" />
           </svg>
-          {activeChannel === "phone"
-            ? sending ? "Sending…" : verifiedBy === "phone" ? "Verified" : "Continue With Phone"
-            : emailLinkSent
-              ? "Link Sent — Check Your Inbox"
-              : sending
-                ? "Sending…"
-                : "Send Verification Link"}
+          {getButtonLable()}
         </button>
       </form>
     </div>
@@ -310,26 +310,26 @@ function ChannelTab({ active, onClick, children }: ChannelTabProps) {
    Internal: SMS / WhatsApp chip
    ------------------------------------------------------------ */
 
-interface ChannelChipProps {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}
+// interface ChannelChipProps {
+//   active: boolean;
+//   onClick: () => void;
+//   icon: React.ReactNode;
+//   children: React.ReactNode;
+// }
 
-function ChannelChip({ active, onClick, icon, children }: ChannelChipProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={[
-        "h-[34px] lg:h-[30px] px-[14px] rounded-full border border-slate-200 flex items-center gap-2 text-[14px] lg:text-[13px] transition",
-        active ? "bg-slate-100" : "bg-white",
-      ].join(" ")}
-    >
-      {icon}
-      {children}
-    </button>
-  );
-}
+// function ChannelChip({ active, onClick, icon, children }: ChannelChipProps) {
+//   return (
+//     <button
+//       type="button"
+//       onClick={onClick}
+//       aria-pressed={active}
+//       className={[
+//         "h-[34px] lg:h-[30px] px-[14px] rounded-full border border-slate-200 flex items-center gap-2 text-[14px] lg:text-[13px] transition",
+//         active ? "bg-slate-100" : "bg-white",
+//       ].join(" ")}
+//     >
+//       {icon}
+//       {children}
+//     </button>
+//   );
+// }

@@ -12,6 +12,7 @@
 // had no click handlers on them.
 // ============================================================
 
+import { Button } from "../../../components/common/Button";
 import { formatPrice } from "../utils";
 
 interface PayBarProps {
@@ -21,13 +22,14 @@ interface PayBarProps {
   disabled: boolean;
   /** True while createOrder is in flight. */
   submitting: boolean;
+  loading: boolean,
   /** Called when the user clicks the pay button. */
   onPay: () => void;
 }
 
-export function PayBar({ total, disabled, submitting, onPay }: PayBarProps) {
+export function PayBar({ total, disabled, submitting, onPay, loading }: PayBarProps) {
   const isDisabled = disabled || submitting;
-
+  
   return (
     <div
       className={[
@@ -39,19 +41,16 @@ export function PayBar({ total, disabled, submitting, onPay }: PayBarProps) {
         "lg:mt-[38px] lg:max-w-[400px] lg:ml-[57px]",
       ].join(" ")}
     >
-      <button
+      <Button
         type="button"
         onClick={onPay}
         disabled={isDisabled}
+        loading={loading}
         className={[
-          "w-full h-[48px] lg:h-[43px] rounded-md text-white text-[16px] lg:text-[17px] font-medium transition",
-          isDisabled
-            ? "bg-indigo-300 cursor-not-allowed"
-            : "bg-indigo-600 hover:bg-indigo-700",
-        ].join(" ")}
+          "w-full h-[48px] lg:h-[43px] "].join(" ")}
       >
         {submitting ? "Processing…" : `Proceed to Pay ${formatPrice(total)}`}
-      </button>
+      </Button>
 
       {/* Payment-brand chips (decorative) */}
       <div className="mt-[16px] lg:mt-[24px] flex items-center justify-center gap-[8px] lg:gap-[10px] text-[13px]">

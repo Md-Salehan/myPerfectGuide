@@ -14,13 +14,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { Modal } from "../../../components/common/Modal";
-import { OtpInput } from "../../../components/common/OtpInput";
 
-import {
-  OTP_LENGTH,
-  RESEND_COOLDOWN_SECONDS,
-} from "../constants";
+
+import { Modal } from "../common/Modal";
+import { OtpInput } from "../common/OtpInput";
+import { OTP_LENGTH, RESEND_COOLDOWN_SECONDS } from "../../constants/site";
 
 interface OtpModalProps {
   /** Whether the modal is visible. */

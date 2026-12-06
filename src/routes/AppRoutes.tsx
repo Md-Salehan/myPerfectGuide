@@ -26,6 +26,8 @@ import { HomePage } from "../pages/home";
 import { CoursesPage } from "../pages/CoursesPage";
 import { EmailLinkPage } from "../pages/auth/EmailLinkPage";
 import { SuccessPage } from "../pages/checkout/SuccessPage";
+import { PurchasesPage } from "../pages/PurchasesPage";
+import { ProfilePage } from "../pages/ProfilePage";
 
 export function AppRoutes() {
   return (
@@ -46,6 +48,8 @@ export function AppRoutes() {
 
         <Route path={ROUTES.AUTH_EMAIL_LINK} element={<EmailLinkPage />} />
         <Route path={ROUTES.CHECKOUT_SUCCESS} element={<SuccessPage />} />
+        <Route path={ROUTES.PURCHASES} element={<PurchasesPage />} />
+        <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
         {/* <Route path="*" element={<Navigate to={ROUTES.COURSE_1} replace />} /> */}
       </Route>
     </Routes>

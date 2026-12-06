@@ -19,4 +19,10 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    rules: {
+      // ... your other rules
+      "react-hooks/set-state-in-effect": "off",
+    }
+  }
 ])

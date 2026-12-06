@@ -8,6 +8,16 @@ import { baseApi } from "./baseApi";
 
 export type PlanUrlId = "year" | "threeyear" | "life";
 
+type AccessPlan = 'ONE_YEAR' | 'THREE_YEAR' | 'LIFETIME';
+
+type AccessState =
+  | "NOT_PURCHASED"
+  | "PENDING"
+  | "ACTIVE"
+  | "EXPIRED"
+  | "CANCELLED"
+  | "COMPLETED";
+
 export interface QuoteCourse {
   id: string;
   title: string;
@@ -17,7 +27,7 @@ export interface QuoteCourse {
 
 export interface QuotePlan {
   id: PlanUrlId;
-  type: "ONE_YEAR" | "THREE_YEAR" | "LIFETIME";
+  type: AccessPlan;
   label: string;              // "1 Year" / "3 Years" / "Lifetime"
   price: number;              // ₹ (not paise)
   mrp: number;
@@ -28,6 +38,15 @@ export interface QuoteResult {
   course: QuoteCourse;
   plan: QuotePlan;
   alreadyEnrolled: boolean;
+}
+
+export interface CourseAccessStatusResult {
+  courseId: string;
+  planType: AccessPlan;
+  access: AccessState;
+  purchased: boolean;
+  expiresAt: string | null;
+  orderId: string | null;
 }
 
 export interface CreateOrderResult {
@@ -97,6 +116,48 @@ export interface QuoteArgs {
   plan: PlanUrlId;
 }
 
+
+export interface MyPurchasesArgs {
+  courseId?: string;
+  paymentStatus?: "PENDING" | "PAID" | "FAILED" | "CANCELLED" | "REFUNDED";
+}
+
+export interface MyPurchasesResult {
+  id: string;
+  status: "PENDING" | "PAID" | "FAILED" | "CANCELLED" | "REFUNDED";
+  amount: number;
+  discount: number;
+  totalAmount: number;
+  currency: string;
+  planType: "ONE_YEAR" | "THREE_YEAR" | "LIFETIME" | null;
+  planDurationDays: number | null;
+  createdAt: string;
+  course: {
+    id: string;
+    title: string;
+    slug: string;
+    thumbnail: string | null;
+  };
+  enrollment: {
+    id: string;
+    status: "ACTIVE" | "EXPIRED" | "CANCELLED" | string;
+    expiresAt: string | null;
+  } | null;
+  invoice: {
+    id: string;
+    invoiceNumber: string;
+    status: string;
+    totalAmount: number;
+  } | null;
+}
+
+
+
+
+interface ApiResponse<T> {
+  data: T;
+}
+
 export const checkoutApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     getCheckoutQuote: build.query<QuoteResult, QuoteArgs>({
@@ -108,17 +169,27 @@ export const checkoutApi = baseApi.injectEndpoints({
       keepUnusedDataFor: 0,
     }),
 
+    getCourseAccessStatus: build.query<CourseAccessStatusResult, QuoteArgs>({
+      query: ({ courseId, plan }) => ({
+        url: `/checkout/enrollment`,
+        params: { courseId, plan },
+      }),
+      transformResponse: (response: ApiResponse<CourseAccessStatusResult>) => response?.data || null,
+      // Not cached — price and alreadyEnrolled must be fresh on each visit.
+      keepUnusedDataFor: 0,
+    }),
+
     createOrder: build.mutation<CreateOrderResult, CreateOrderArgs>({
       query: ({ courseId, plan, idempotencyKey }) => ({
-        url: "/orders",
+        url: "checkout/orders",
         method: "POST",
         body: { courseId, plan },
         headers: { "Idempotency-Key": idempotencyKey },
       }),
+
     }),
 
-    verifyPayment: build.mutation<
-      VerifyPaymentResult,
+    verifyPayment: build.mutation<VerifyPaymentResult,
       {
         orderId: string;
         razorpayOrderId: string;
@@ -126,7 +197,18 @@ export const checkoutApi = baseApi.injectEndpoints({
         razorpaySignature: string;
       }
     >({
-      query: (body) => ({ url: "/payments/verify", method: "POST", body }),
+      query: (body) => ({ url: "/checkout/payments/verify", method: "POST", body }),
+    }),
+
+
+    getMyPurchases: build.query<MyPurchasesResult[], MyPurchasesArgs>({
+      query: ({ courseId, paymentStatus }) => ({
+        url: `/checkout/purchases`,
+        params: { courseId, paymentStatus },
+      }),
+      transformResponse: (response: ApiResponse<MyPurchasesResult[]>) => response?.data ?? [],
+      // Not cached — price and alreadyEnrolled must be fresh on each visit.
+      // keepUnusedDataFor: 5,
     }),
 
     getOrder: build.query<OrderDetailResult, string>({
@@ -164,6 +246,8 @@ export const {
   useVerifyPaymentMutation,
   useGetOrderQuery,
   useLazyGetOrderQuery,
+  useGetCourseAccessStatusQuery,
+  useGetMyPurchasesQuery,
 
   useValidateCouponMutation,
   useValidateGstMutation

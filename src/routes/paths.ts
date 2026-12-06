@@ -17,7 +17,7 @@ export const ROUTES = {
   COURSE_3: "courses/itr-filing/",
   COURSE_4: "courses/accounting-bookkeeping/",
   COURSE_5: "courses/tax-planning/",
-  AUTH_EMAIL_LINK: "auth/email-link/",
+  AUTH_EMAIL_LINK: "auth/email-link",
   CHECKOUT_SUCCESS: "order/success/",
   DASHBOARD: "dashboard/",
   PROFILE: "profile/",

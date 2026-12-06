@@ -22,15 +22,11 @@ import { PayBar } from "./sections/PayBar";
 import { ReceiptSection } from "./sections/ReceiptSection";
 import {
     VerifySection,
-    type VerifyChannel,
 } from "./sections/VerifySection";
 
-import { OtpModal } from "./modals/OtpModal";
-import { PayErrorModal } from "./modals/PayErrorModal";
 
 import {
     CHECKOUT_PLAN_PARAM,
-    DEFAULT_OTP_CHANNEL,
     EMAIL_REGEX,
     PHONE_REGEX,
 } from "./constants";
@@ -38,6 +34,7 @@ import { computeTotals, resolveCourseFromParams } from "./utils";
 
 import {
     useCreateOrderMutation,
+    useGetCourseAccessStatusQuery,
     useVerifyPaymentMutation,
     type CreateOrderResult,
     type PlanUrlId,
@@ -48,14 +45,17 @@ import type {
     CheckoutModal,
     PlanType,
     VerifiedBy,
-    OTPChannel,
+    VerifyChannel,
 } from "./types";
 
 import { useAuth } from "../../features/auth/useAuth";
 import { useEmailLink } from "../../features/auth/useEmailLink";
 import { usePhoneVerification } from "../../features/auth/usePhoneVerification";
-import { useStudentAuth } from "../../features/auth/useStudentAuth";
+// import { useStudentAuth } from "../../features/auth/useStudentAuth";
 import { getFirebaseAuthClient } from "../../config/firebase";
+import { OtpModal } from "../../components/modals/OtpModal";
+import { MessageModal } from "../../components/modals/MessageModal";
+import { ROUTES } from "../../routes/paths";
 
 const EMPTY_ERRORS: CheckoutErrors = {
     phone: "",
@@ -118,39 +118,47 @@ export function CheckoutPage() {
     );
     const courseId = resolved?.course.courseId ?? "";
     const planUrlId: PlanUrlId = (resolved?.plan ?? "year") as PlanUrlId;
+    console.log(courseId, planUrlId, "resolved", resolved?.plan, searchParams.get("plan"), searchParams)
 
-    /* ---------- Auth ---------- */
+    const { principal: user, triggerLoginReg } = useAuth();
+    const { data: courseAccessStatus, isFetching: isCourseAccessStatusFetching } = useGetCourseAccessStatusQuery({ courseId, plan: planUrlId }, {
+        skip: (!user?.id || !courseId || !planUrlId),
+    });
 
-    const authState = useAuth();
-    const { login } = useStudentAuth();
-    const { sendOtp: sendPhoneOtp, verifyOtp: verifyPhoneOtp } =
-        usePhoneVerification("recaptcha-container");
-    const { sendLink } = useEmailLink();
 
     /* ---------- State ---------- */
 
     const [plan, setPlan] = useState<PlanType>(() => resolved?.plan ?? "year");
-    const [channel, setChannel] = useState<OTPChannel>(DEFAULT_OTP_CHANNEL);
     const [phone, setPhone] = useState<string>("");
     const [email, setEmail] = useState<string>("");
+    const [firstName, setFirstName] = useState<string>("");
+    const [lastName, setLastName] = useState<string>("");
     const [verifiedBy, setVerifiedBy] = useState<VerifiedBy>(null);
     const [submitting, setSubmitting] = useState<boolean>(false);
     const [errors, setErrors] = useState<CheckoutErrors>(EMPTY_ERRORS);
     const [modal, setModal] = useState<CheckoutModal>(null);
     const [sending, setSending] = useState<boolean>(false);
     const [emailLinkSent, setEmailLinkSent] = useState<boolean>(false);
+    const [alreadyEnrolled, setAlreadyEnrolled] = useState<boolean>(false)
 
     // One idempotency key per checkout attempt. Regenerated when the user
     // retries after Razorpay dismisses the modal or a terminal error.
     const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
+    
+    const navLink: string = `/order/${courseKey}?courseId=${courseId}&plan=${planUrlId}`
+
+    /* ---------- Auth ---------- */
+
+    const { sendOtp: sendPhoneOtp, verifyOtp: verifyPhoneOtp } =
+        usePhoneVerification("recaptcha-container");
+    const { sendLink } = useEmailLink(navLink, firstName, lastName);
 
 
 
     /* ---------- Backend quote (authoritative price) ---------- */
 
 
-
-    const alreadyEnrolled = false;
+    console.log(courseAccessStatus?.purchased, "courseAccessStatus?.purchased")
     const subtotal = resolved?.planData.price ?? 0;
     const totals = useMemo(() => computeTotals(subtotal, 0), [subtotal]);
 
@@ -160,22 +168,40 @@ export function CheckoutPage() {
     const planData = resolved?.planData;
 
     /* ---------- Hydrate verifiedBy after the email-link round-trip ---------- */
+    useEffect(() => {
+
+
+        if (!user) {
+            setVerifiedBy(null)
+            setAlreadyEnrolled(false)
+            return
+        };
+        setVerifiedBy(user?.phoneVerified ? "phone" : user?.emailVerified ? "email" : null);
+
+    }, [user, verifiedBy]);
 
     useEffect(() => {
-        if (verifiedBy !== null) return;
-        const p = authState.principal;
+        const u = user;
+
         (() => {
-            if (!p) return;
-            if (p.phoneVerified) {
-                setVerifiedBy("phone");
-                if (p.phone) setPhone(p.phone.replace(/^\+91/, ""));
-            } else if (p.emailVerified) {
-                setVerifiedBy("email");
-                if (p.email) setEmail(p.email);
-                setEmailLinkSent(true);
-            }
+            if (!u) {
+                setPhone("");
+                setEmail("");
+                setFirstName("")
+                setLastName("")
+                return
+            };
+            if (u.phone) setPhone(u.phone.replace(/^\+91/, ""));
+            if (u.email) setEmail(u.email);
+            if (u.firstName) setFirstName(u.firstName);
+            if (u.lastName) setLastName(u.lastName);
+
         })()
-    }, [authState.principal, verifiedBy]);
+    }, [user]);
+    useEffect(() => {
+      setAlreadyEnrolled(courseAccessStatus?.access === 'ACTIVE' && courseAccessStatus.purchased === true)
+    }, [courseAccessStatus])
+    
 
     /* ---------- Inline-field handlers ---------- */
 
@@ -190,6 +216,14 @@ export function CheckoutPage() {
         setEmailLinkSent(false);
         setVerifiedBy((cur) => (cur === "email" ? null : cur));
         setErrors((e) => (e.email ? { ...e, email: "" } : e));
+    }, []);
+
+    const handleFirstNameChange = useCallback((value: string) => {
+        setFirstName(value);
+    }, []);
+
+    const handleLastNameChange = useCallback((value: string) => {
+        setLastName(value);
     }, []);
 
     const clearVerifyError = useCallback(() => {
@@ -276,7 +310,10 @@ export function CheckoutPage() {
             const user = getFirebaseAuthClient().currentUser;
             if (!user) throw new Error("No Firebase user after phone verification");
             await user.getIdToken(true);
-            await login();
+            await triggerLoginReg({
+                firstName: firstName || undefined,
+                lastName: lastName || undefined,
+            });
             setVerifiedBy("phone");
         } catch {
             setErrors((e) => ({
@@ -284,7 +321,7 @@ export function CheckoutPage() {
                 phone: "Could not register your account. Please try again.",
             }));
         }
-    }, [login]);
+    }, [triggerLoginReg, firstName, lastName]);
 
     /* ---------- Razorpay mutations ---------- */
 
@@ -438,13 +475,15 @@ export function CheckoutPage() {
                 <VerifySection
                     phone={phone}
                     email={email}
-                    channel={channel}
+                    firstName={firstName}
+                    lastName={lastName}
                     verifiedBy={verifiedBy}
                     error={errors.phone || errors.email}
                     sending={sending}
                     onPhoneChange={handlePhoneChange}
                     onEmailChange={handleEmailChange}
-                    onChannelChange={setChannel}
+                    onFirstNameChange={handleFirstNameChange}
+                    onLastNameChange={handleLastNameChange}
                     onClearError={clearVerifyError}
                     onSendOtp={handleSendOtp}
                     emailLinkSent={emailLinkSent}
@@ -458,10 +497,10 @@ export function CheckoutPage() {
                         <p className="text-[14px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
                             You already own this course.{" "}
                             <a
-                                href={`/course/}`}
+                                href={import.meta.env.BASE_URL + ROUTES.DASHBOARD}
                                 className="font-medium text-emerald-800 underline"
                             >
-                                Go to course
+                                Go to Dashboard
                             </a>
                         </p>
                     </div>
@@ -472,9 +511,10 @@ export function CheckoutPage() {
                 <PayBar
                     total={totals.total}
                     disabled={
-                        verifiedBy === null || alreadyEnrolled
+                        verifiedBy === null || alreadyEnrolled || isCourseAccessStatusFetching
                     }
                     submitting={submitting}
+                    loading={isCourseAccessStatusFetching}
                     onPay={handlePay}
                 />
             </section>
@@ -489,8 +529,9 @@ export function CheckoutPage() {
                 onClose={() => setModal(null)}
             />
 
-            <PayErrorModal
+            <MessageModal
                 open={modal?.kind === "pay-error"}
+                variant="error"
                 message={modal?.kind === "pay-error" ? modal.message : ""}
                 onClose={() => setModal(null)}
             />

@@ -117,7 +117,7 @@ export function Button(props: ButtonProps) {
 
   const classes = [
     "btn btn-" + variant,
-    loading ? "opacity-70 cursor-not-allowed" : "",
+    loading || disabled ? "opacity-70 cursor-not-allowed!" : "",
     className,
   ]
     .filter(Boolean)

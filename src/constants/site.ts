@@ -84,3 +84,18 @@ export const SOCIAL_LINKS: readonly SocialLink[] = [
 /** Copyright line shown at the very bottom of the footer. */
 export const COPYRIGHT = "© 2026 TaxPro Academy. All rights reserved.";
 
+
+
+/* ------------------------------------------------------------
+   OTP configuration
+   ------------------------------------------------------------ */
+
+/** Digits in a verification code. Locked at 6. */
+export const OTP_LENGTH = 6;
+
+/**
+ * Seconds the "Resend code" link stays disabled after a send.
+ * Matches the pattern real OTP flows use.
+ */
+export const RESEND_COOLDOWN_SECONDS = 6;
+

@@ -7,40 +7,40 @@ import {
   type ActionCodeSettings,
 } from "firebase/auth";
 import { getFirebaseAuthClient } from "../../config/firebase";
+import { ROUTES } from "../../routes/paths";
 
 const EMAIL_FOR_SIGN_IN_KEY = "checkout:emailForSignIn";
 
-/**
- * Build ActionCodeSettings for the checkout email-link flow.
- *
- * ASSUMPTION: your frontend origin is registered in
- * Firebase Console → Authentication → Settings → Authorized domains.
- * The `url` below must be on that list or Firebase will refuse to send.
- *
- * `handleCodeInApp: true` is required for sign-in links — they must
- * complete in the app (unlike password reset / verification links). [citation:2]
- */
-function buildActionCodeSettings(): ActionCodeSettings {
-  const continueUrl = new URL("/auth/email-link", window.location.origin);
-  // Preserve the checkout context so the user lands back on the same order.
-  const checkoutParams = new URLSearchParams(window.location.search);
-  continueUrl.search = checkoutParams.toString();
+function buildActionCodeSettings(navLink?: string, firstName?: string, lastName?: string, navlink?:string): ActionCodeSettings {
+  const continueUrl = new URL(ROUTES.AUTH_EMAIL_LINK, window.location.origin);
 
+  // Start from the current checkout query so we preserve courseId/plan etc.
+  const params = new URLSearchParams(window.location.search);
+
+  // Overwrite with the explicit values passed in (encoded correctly).
+  if (navLink) params.set("navLink", navLink);
+  if (firstName) params.set("firstName", firstName);
+  if (lastName)  params.set("lastName", lastName);
+
+  // Use .search = params.toString() so it's properly encoded and prefixed.
+  continueUrl.search = params.toString(); // URL will prepend '?' automatically
+  console.log("Email link continue URL:", continueUrl.toString());
+  
   return {
     url: continueUrl.toString(),
     handleCodeInApp: true,
   };
 }
 
-export function useEmailLink() {
+export function useEmailLink(navLink?: string, firstName?: string, lastName?: string) {
   const sendLink = useCallback(async (email: string) => {
     const auth = getFirebaseAuthClient();
-    await sendSignInLinkToEmail(auth, email, buildActionCodeSettings());
+    await sendSignInLinkToEmail(auth, email, buildActionCodeSettings(navLink, firstName, lastName));
     // Persist for the same-device return path. Firebase docs explicitly
     // recommend localStorage over passing the email in the URL (session
     // injection risk). [citation:2]
     window.localStorage.setItem(EMAIL_FOR_SIGN_IN_KEY, email);
-  }, []);
+  }, [navLink, firstName, lastName]);
 
   const completeSignIn = useCallback(async (href: string) => {
     const auth = getFirebaseAuthClient();

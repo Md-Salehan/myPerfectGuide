@@ -33,7 +33,7 @@ export const baseApi = createApi({
    * for this app once a backend exists:
    *   "Course", "Order", "Lead", "User"
    */
-  tagTypes: ['Auth'],
+  tagTypes: ['Auth', 'Profile'],
 });
 
 /**

@@ -6,6 +6,7 @@
 import { TagChipList } from "./Tag";
 import type { Course } from "../../types/course";
 import { Calendar, Lock } from "lucide-react";
+import { Link } from "react-router-dom";
 
 interface CourseCardProps {
     course: Course;
@@ -99,12 +100,12 @@ export function CourseCard({ course, index }: CourseCardProps) {
                 </span>
 
                 <h3 className="mb-[10px] mt-[10px] text-[22px] font-normal leading-tight">
-                    <a
-                        href={courseHref}
+                    <Link
+                        to={courseHref}
                         className="text-[#111] transition-colors hover:text-[#0866FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0866FF]"
                     >
                         {title}
-                    </a>
+                    </Link>
                 </h3>
 
                 {course?.summary && (
@@ -153,13 +154,13 @@ export function CourseCard({ course, index }: CourseCardProps) {
                         <span aria-hidden="true"><Lock strokeWidth={2} color="#9a9aa3" size={18} /></span>
                     </div>
                 ) : (
-                    <a
-                        href={courseHref}
+                    <Link
+                        to={courseHref}
                         className="mt-auto flex items-center justify-between border-t border-[#e4e4e7] pt-[18px] text-[18px] text-[#1a2aa8] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1a2aa8]"
                     >
                         <span>Show Details</span>
                         <span aria-hidden="true">→</span>
-                    </a>
+                    </Link>
                 )}
             </div>
         </article>
